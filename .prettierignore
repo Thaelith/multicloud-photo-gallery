@@ -1,0 +1,8 @@
+**/node_modules/**
+**/dist/**
+**/.terraform/**
+.artifacts/
+**/package-lock.json
+**/*.tfstate*
+**/*-plan.log
+**/*.tfplan
