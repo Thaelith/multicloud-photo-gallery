@@ -1,0 +1,90 @@
+name: Checks and Terraform plan
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  TF_IN_AUTOMATION: 'true'
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+      - run: npm ci && npm --prefix frontend ci
+      - run: npm run format:check && npm run lint && npm run typecheck
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high && npm --prefix frontend audit --omit=dev --audit-level=high
+      - run: npm run build && npm --prefix frontend run build
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Check Terraform formatting and validate all stacks
+        run: |
+          terraform fmt -check -recursive infra
+          for stack in bootstrap azure-access azure google-foundation google-app; do
+            terraform -chdir="infra/$stack" init -backend=false -lockfile=readonly
+            terraform -chdir="infra/$stack" validate
+          done
+
+  plan:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_CLIENT_ID: ${{ vars.AZURE_PLAN_CLIENT_ID }}
+      ARM_TENANT_ID: eaa613f8-011d-4a18-8ecc-07b4a8983058
+      ARM_SUBSCRIPTION_ID: 6e677458-50ef-49e6-9698-6b7c8c351b9a
+      ARM_USE_OIDC: 'true'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/989570825414/locations/global/workloadIdentityPools/gallery-github/providers/plan
+          service_account: gallery-ci-plan@multicloud-photo-gallery.iam.gserviceaccount.com
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ env.ARM_CLIENT_ID }}
+          tenant-id: ${{ env.ARM_TENANT_ID }}
+          subscription-id: ${{ env.ARM_SUBSCRIPTION_ID }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Plan application stacks with read-only identities
+        run: |
+          bash scripts/init-tf.sh azure
+          terraform -chdir=infra/azure plan -input=false -lock=false
+          bash scripts/init-tf.sh google-app
+          if ! terraform -chdir=infra/google-app output -json release > infra/google-app/release.auto.tfvars.json 2>/dev/null; then
+            # The first PR precedes the image and function package. Terraform can still plan resources.
+            zeros="$(printf '%064d' 0)"
+            origin="$(terraform -chdir=infra/azure output -raw frontend_origin 2>/dev/null || true)"
+            jq -n --arg origin "${origin:-https://multicloud-photo-gallery.azurestaticapps.net}" --arg zero "$zeros" \
+              '{frontend_origin:$origin,container_image:("us-central1-docker.pkg.dev/multicloud-photo-gallery/gallery/api@sha256:"+$zero),function_object:("worker/"+$zero+".zip"),function_generation:1}' \
+              > infra/google-app/release.auto.tfvars.json
+          fi
+          terraform -chdir=infra/google-app plan -input=false -lock=false

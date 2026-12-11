@@ -1,0 +1,90 @@
+name: Deploy production
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: gallery-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TF_IN_AUTOMATION: 'true'
+      ARM_CLIENT_ID: ${{ vars.AZURE_DEPLOY_CLIENT_ID }}
+      ARM_TENANT_ID: eaa613f8-011d-4a18-8ecc-07b4a8983058
+      ARM_SUBSCRIPTION_ID: 6e677458-50ef-49e6-9698-6b7c8c351b9a
+      ARM_USE_OIDC: 'true'
+      HMAC_VERSION: ${{ vars.GALLERY_HMAC_VERSION || '1' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+      - run: npm ci && npm --prefix frontend ci
+      - run: npm run format:check && npm run lint && npm run typecheck && npm test && npm run build
+      - run: npm audit --omit=dev --audit-level=high && npm --prefix frontend audit --omit=dev --audit-level=high
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/989570825414/locations/global/workloadIdentityPools/gallery-github/providers/deploy
+          service_account: gallery-ci-deploy@multicloud-photo-gallery.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ env.ARM_CLIENT_ID }}
+          tenant-id: ${{ env.ARM_TENANT_ID }}
+          subscription-id: ${{ env.ARM_SUBSCRIPTION_ID }}
+      - name: Apply Azure Static Web App
+        run: |
+          bash scripts/init-tf.sh azure
+          terraform -chdir=infra/azure plan -input=false -out=release.tfplan
+          terraform -chdir=infra/azure apply -input=false release.tfplan
+          echo "TF_VAR_frontend_origin=$(terraform -chdir=infra/azure output -raw frontend_origin)" >> "$GITHUB_ENV"
+      - name: Publish API image and worker source
+        run: bash scripts/publish.sh "$GITHUB_SHA"
+      - name: Apply Cloud Run and the thumbnail function
+        run: |
+          bash scripts/init-tf.sh google-app
+          terraform -chdir=infra/google-app plan -input=false -out=release.tfplan
+          terraform -chdir=infra/google-app apply -input=false release.tfplan
+          echo "VITE_API_URL=$(terraform -chdir=infra/google-app output -raw api_url)" >> "$GITHUB_ENV"
+      - name: Build Azure frontend using the deployed API URL
+        env:
+          VITE_GA4_MEASUREMENT_ID: ${{ vars.GA4_MEASUREMENT_ID }}
+        run: npm --prefix frontend run build
+      - name: Obtain Azure deployment token
+        id: swa
+        run: |
+          token="$(az staticwebapp secrets list --resource-group rg-multicloud-photo-gallery --name multicloud-photo-gallery --query properties.apiKey -o tsv)"
+          echo "::add-mask::$token"
+          test -n "$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+      - name: Deploy built frontend
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ steps.swa.outputs.token }}
+          action: upload
+          app_location: frontend/dist
+          skip_app_build: true
+          output_location: ''
+          production_branch: main
+      - name: Smoke test the deployed frontend and API
+        run: bash scripts/smoke.sh "$TF_VAR_frontend_origin" "$VITE_API_URL"
