@@ -186,6 +186,18 @@ resource "google_project_iam_member" "storage_events" {
   depends_on = [google_project_service.api]
 }
 
+# Cloud Functions copies the release archive into a Google-managed bucket before Cloud Build.
+resource "google_project_iam_member" "build_managed_source" {
+  project = local.project
+  role    = "roles/storage.objectViewer"
+  member  = google_service_account.gallery["build"].member
+  condition {
+    title       = "Read gallery function staged source"
+    description = "Grant access before Google creates its managed function source bucket."
+    expression  = "resource.name.startsWith('projects/_/buckets/gcf-v2-sources-${local.number}-${local.region}/objects/gallery-thumbnail/')"
+  }
+}
+
 resource "google_service_account_iam_member" "deploy_act_as" {
   for_each           = toset(["api", "worker", "trigger", "build"])
   service_account_id = google_service_account.gallery[each.key].name

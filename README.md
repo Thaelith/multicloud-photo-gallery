@@ -2,6 +2,8 @@
 
 A private photo gallery for a university cloud computing project. Sign in with Microsoft, upload a JPEG, PNG, or WebP, and watch its thumbnail appear. Each user can view and delete their own photos.
 
+[Open the deployed gallery](https://yellow-pebble-07e63560f.5.azurestaticapps.net)
+
 ## Architecture
 
 ```mermaid
