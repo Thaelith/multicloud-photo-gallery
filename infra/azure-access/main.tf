@@ -9,6 +9,7 @@ terraform {
 locals {
   subscription = "6e677458-50ef-49e6-9698-6b7c8c351b9a"
   tenant       = "eaa613f8-011d-4a18-8ecc-07b4a8983058"
+  github_repo  = "repo:Thaelith@211211884/multicloud-photo-gallery@1492417005"
 }
 
 provider "azurerm" {
@@ -45,7 +46,7 @@ resource "azuread_application_federated_identity_credential" "github" {
   display_name   = "github-${each.key}"
   audiences      = ["api://AzureADTokenExchange"]
   issuer         = "https://token.actions.githubusercontent.com"
-  subject        = each.key == "deploy" ? "repo:Thaelith/multicloud-photo-gallery:ref:refs/heads/main" : "repo:Thaelith/multicloud-photo-gallery:pull_request"
+  subject        = "${local.github_repo}:${each.key == "deploy" ? "ref:refs/heads/main" : "pull_request"}"
 }
 
 resource "azurerm_role_assignment" "reader" {
