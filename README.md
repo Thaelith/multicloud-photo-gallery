@@ -103,6 +103,8 @@ Run `pwsh -File scripts/seed-hmac.ps1` to create the first Secret Manager versio
 - Pull requests install packages, check formatting, lint, types, audit dependencies, run tests, build both apps, and validate every Terraform stack. Same-repository PRs use read-only OIDC identities to plan the two application stacks. Forks receive credential-free checks. The owner reviews privileged foundation plans from the CLI.
 - Merges to `main` use Azure and Google OIDC to apply the Azure app, publish the immutable API image and content-addressed worker archive, apply the Google runtimes, and build the frontend using the actual API URL. The Azure CLI obtains the Static Web Apps upload token, which the workflow masks immediately and passes to the supported Azure deployment action. The final step smoke-tests the frontend, redirect bridge, API, authentication rejection, and CORS. [Azure Static Web Apps deployment token](https://learn.microsoft.com/azure/static-web-apps/static-web-apps-cli-deploy) · [Google deployment pipeline federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines)
 
+On a new Google project, Eventarc's service agent grant can take a few minutes to propagate. The release replans and retries once when Google returns that specific error. [Eventarc troubleshooting](https://docs.cloud.google.com/eventarc/docs/troubleshooting)
+
 ### Google Analytics
 
 1. Open [Google Analytics](https://analytics.google.com/) and select **MultiCloud Photo Gallery** (property `569288282`).
