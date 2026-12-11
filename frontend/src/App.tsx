@@ -257,7 +257,7 @@ function Gallery({ api }: { api: GalleryApi }) {
   }, [pending, reload]);
   function uploaded(photo: Photo) {
     setPhotos((current) => [photo, ...current]);
-    setNotice('Photo uploaded. The thumbnail is being generated.');
+    setNotice('Photo uploaded.');
     void reload();
   }
   return (

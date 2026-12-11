@@ -2,7 +2,7 @@
 
 Mocked tests exercise validation and processing. The deployed checks below require separate evidence.
 
-Local verification on Windows passed 12 tests, formatting, lint, TypeScript checks, the API and frontend builds, and Terraform validation across the five stacks.
+Local verification on Windows passed 13 tests, formatting, lint, TypeScript checks, the API and frontend builds, and Terraform validation across the five stacks.
 
 | Requirement                               | Current evidence                                                                                                                        |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |

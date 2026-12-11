@@ -92,7 +92,7 @@ Copy-Item infra/backend.gcs infra/bootstrap/backend.tf
 terraform -chdir=infra/bootstrap init -migrate-state '-backend-config=bucket=multicloud-photo-gallery-989570825414-tfstate' '-backend-config=prefix=bootstrap'
 ```
 
-For every other stack, copy `infra/backend.gcs` into its directory as `backend.tf` and initialize with the same state bucket and the stack's own prefix. Use the remote backend for subsequent runs, including any work in another checkout. The generated backend files and local plans are ignored.
+For every other stack, copy `infra/backend.gcs` into its directory as `backend.tf` and initialize with the same state bucket and the stack's own prefix. Initialize `azure` and `google-app` once with owner credentials before the first PR so read-only CI can open both default workspaces. Use the remote backend for subsequent runs, including any work in another checkout. The generated backend files and local plans are ignored.
 
 Plan and apply `azure-access` and `google-foundation` using the owner CLI sessions. If a fresh project has its Cloud Resource Manager API disabled, use a Terraform plan and apply targeting `google_project_service.resource_manager` first, then apply the full foundation. Configure the existing registrations with `pwsh -File scripts/set-entra.ps1`, then run it again with `-FrontendOrigin https://<hostname>.azurestaticapps.net` once the site exists.
 
