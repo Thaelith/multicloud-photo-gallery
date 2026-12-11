@@ -52,7 +52,7 @@ export function createApp({ photos, objects, bucket, key, origins, verify }: Opt
     res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     next();
   });
-  app.get('/healthz', (_req, res) => {
+  app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
   app.use('/api', async (req, res, next) => {

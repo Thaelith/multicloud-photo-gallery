@@ -14,7 +14,7 @@ grep -Fq "$api" "$scratch/gallery.js"
 curl -fsS -o "$scratch/redirect" "$frontend/redirect.html"
 grep -Fq '<title>Microsoft sign-in</title>' "$scratch/redirect"
 
-curl -fsS --retry 5 "$api/healthz" | jq -e '.status == "ok"'
+curl -fsS --retry 5 "$api/api/health" | jq -e '.status == "ok"'
 code="$(curl -sS -o "$scratch/denied" -w '%{http_code}' "$api/api/photos")"
 test "$code" = 401
 jq -e '.error | length > 0' "$scratch/denied"

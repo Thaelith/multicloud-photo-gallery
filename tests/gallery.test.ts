@@ -110,6 +110,10 @@ function upload(app: ReturnType<typeof createApp>, bytes: Buffer) {
 }
 
 describe('Photo workflow', () => {
+  it('reports API health without requiring sign-in', async () => {
+    await request(fixture().app).get('/api/health').expect(200, { status: 'ok' });
+  });
+
   it('checks upload content and size before writing data', async () => {
     const { app, metadata } = fixture();
     await upload(app, Buffer.from('not an image')).expect(422);

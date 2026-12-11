@@ -62,9 +62,16 @@ jobs:
         run: bash scripts/publish.sh "$GITHUB_SHA"
       - name: Apply Cloud Run and the thumbnail function
         run: |
+          set -o pipefail
           bash scripts/init-tf.sh google-app
           terraform -chdir=infra/google-app plan -input=false -out=release.tfplan
-          terraform -chdir=infra/google-app apply -input=false release.tfplan
+          if ! terraform -chdir=infra/google-app apply -input=false -no-color release.tfplan |& tee "$RUNNER_TEMP/google-apply.log"; then
+            grep -Fq 'Permission denied while using the Eventarc Service Agent' "$RUNNER_TEMP/google-apply.log" || exit 1
+            echo 'Waiting for the newly provisioned Eventarc service agent IAM grant.'
+            sleep 360
+            terraform -chdir=infra/google-app plan -input=false -out=release.tfplan
+            terraform -chdir=infra/google-app apply -input=false release.tfplan
+          fi
           echo "VITE_API_URL=$(terraform -chdir=infra/google-app output -raw api_url)" >> "$GITHUB_ENV"
       - name: Build Azure frontend using the deployed API URL
         env:
