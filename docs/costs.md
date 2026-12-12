@@ -1,6 +1,23 @@
-# Cost estimate
+# Cloud costs and billing evidence
 
-The demo target is **$0 net out of pocket**, with a conservative estimate of **under US$2 gross for one month** at the usage below. The estimate covers the gallery only. It excludes taxes and other activity using the billing accounts. The existing $5 alerts provide notifications, and usage can exceed an alert threshold.
+## Reported costs
+
+| Provider                              | Reporting scope                                                                            |       Gross usage |     Savings |    Net cost |
+| ------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------: | ----------: | ----------: |
+| [Google Cloud](evidence/gcp-cost.png) | Billing account overview for 1–12 December 2026. The gallery is listed as the top project. |          TRY 0.06 |    TRY 0.06 |    TRY 0.00 |
+| [Azure](evidence/azure-cost.png)      | December 2026 subscription cost analysis at capture                                        | No costs reported | Unavailable | Unavailable |
+
+Azure Cost Management displayed its no-reported-costs message when the screenshot was taken. A final charge for December was unavailable in that view. The [Static Web Apps overview](evidence/azure-free-tier.png) shows the production site's **Free** SKU.
+
+## Budgets and credits
+
+- Azure has a [USD 5 monthly budget](evidence/azure-budget.png).
+- Google Cloud has a [TRY 260 monthly budget](evidence/gcp-budget.png) with alerts at 50%, 90%, and 100%. These budget entries provide notifications. Usage may exceed the budget amount.
+- The Google Cloud [credits snapshot](evidence/gcp-credits.png) shows eight available Google Developer Program promotional credits of TRY 506.78 each, totaling **TRY 4,054.24**. The project owner reported an approximate equivalent of **USD 80**. The available balance represents capacity for eligible future usage. The cost overview reports savings separately.
+
+## Estimated monthly costs
+
+The demo target is **USD 0 net out of pocket**, with an estimate of **under USD 2 gross for one month** at the usage below. The estimate covers the gallery and excludes taxes and other activity on the billing accounts.
 
 | Resource inventory                                                          | Demo assumptions                                                                                                               | Estimated gross per month before usage-based free allowances |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -----------------------------------------------------------: |
@@ -13,13 +30,8 @@ The demo target is **$0 net out of pocket**, with a conservative estimate of **u
 | Secret Manager, Logging, and OIDC identities                                | One secret version, infrequent startup reads, less than 0.1 GiB logs, six service accounts                                     |                                                       <$0.15 |
 | Cloud Run internet egress                                                   | Up to 4 GiB of gallery traffic, including views from Türkiye                                                                   |                                                       <$0.60 |
 
-The small workload fits many free allowances for Cloud Run compute, Firestore, GCS, Eventarc, Pub/Sub, Secret Manager, Logging, and Cloud Build. Artifact storage above its free allowance, Firestore TTL deletes, and international egress can still incur charges. The owner reported at least $10 in Google AI Pro promotional credits. **Coverage of individual billing SKUs remains unverified**, so the owner should check the applicable credit terms and billing breakdown before treating those charges as covered.
+The small workload fits many free allowances for Cloud Run compute, Firestore, GCS, Eventarc, Pub/Sub, Secret Manager, Logging, and Cloud Build. Artifact storage above its free allowance, Firestore TTL deletes, and international egress can still incur charges. Promotional credit eligibility varies by billing SKU.
 
 See [Azure Static Web Apps Free quotas](https://learn.microsoft.com/azure/static-web-apps/quotas), [Google Cloud Free Tier](https://cloud.google.com/free/docs/free-cloud-features), [Cloud Run pricing](https://cloud.google.com/run/pricing), [network pricing](https://cloud.google.com/network-connectivity/pricing), [Firestore pricing](https://cloud.google.com/firestore/pricing), [Cloud Storage pricing](https://cloud.google.com/storage/pricing), and [Eventarc pricing](https://cloud.google.com/eventarc/pricing).
 
 Originals and thumbnails expire after 45 days. Firestore uses a TTL field for the corresponding metadata. Function source archives expire after 90 days, and the release recreates an expired archive when needed. Artifact Registry keeps two versions of each image and removes older builds after seven days. State is versioned and keeps at least five recent archived versions. The API accepts still images up to 5 MiB, and the worker produces thumbnails up to 600 pixels on the long edge.
-
-## Actual billing evidence
-
-- Azure Cost Management screenshot covering the project resource group and demo period. _Pending owner evidence._
-- Google Cloud Billing screenshot filtered to `multicloud-photo-gallery`, showing gross charges, credits, and net charges for the demo period. _Pending owner evidence._

@@ -17,4 +17,4 @@ resource.labels.service_name="gallery-thumbnail"
 jsonPayload.message="thumbnail_ready"
 ```
 
-For private storage evidence, show **Public access prevention** and **Uniform bucket-level access** on both photo buckets. Request the actual photo object URL from a signed-out context and capture the denied response. Add the video link and billing screenshots to the README after recording.
+For private storage evidence, show **Public access prevention** and **Uniform bucket-level access** on both photo buckets. Request the actual photo object URL from a signed-out context and capture the denied response. The [submission README](../README.md#submission-evidence) links to the completed recording and the billing evidence.

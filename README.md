@@ -75,9 +75,9 @@ Copy `frontend/.env.example` to `frontend/.env.local` and run `npm --prefix fron
 
 ## Terraform and deployment
 
-The owner provided the Azure subscription and Entra tenant, Google project `multicloud-photo-gallery` with billing and ADC, the public GitHub repository, two Entra sign-in registrations, the GA4 property, and separate $5 budget alerts. These account-level prerequisites are prepared outside the app stacks. Terraform creates independent federated deployment identities, and [set-entra.ps1](scripts/set-entra.ps1) configures the existing sign-in registrations. The owner creates the GA4 web stream and performs personal-account consent.
+The owner provided the Azure subscription and Entra tenant, Google project `multicloud-photo-gallery` with billing and ADC, the public GitHub repository, two Entra sign-in registrations, the GA4 property, and separate monthly budget alerts. These account-level prerequisites are prepared outside the app stacks. Terraform creates independent federated deployment identities, and [set-entra.ps1](scripts/set-entra.ps1) configures the existing sign-in registrations. The owner creates the GA4 web stream and performs personal-account consent.
 
-Review the [cost estimate](docs/costs.md) and obtain approval before applying plans that create billable resources. Each stack uses its own state prefix.
+Review the [cost estimate](docs/costs.md#estimated-monthly-costs) and obtain approval before applying plans that create billable resources. Each stack uses its own state prefix.
 
 | Stack               | Resources                                                                                   | Operator         |
 | ------------------- | ------------------------------------------------------------------------------------------- | ---------------- |
@@ -114,19 +114,34 @@ On a new Google project, Eventarc's service agent grant can take a few minutes t
 3. Copy its Measurement ID, set GitHub Actions variable `GA4_MEASUREMENT_ID`, and run **Deploy production** on `main`.
 4. Visit the deployed site with analytics blocking disabled. Sign in and upload a non-sensitive photo. Under **Reports → Realtime**, verify `upload_photo` in **Event count by Event name**. DebugView with Google Tag Assistant is also suitable. Capture evidence without personal data.
 
-## Submission evidence and limitations
+## Submission evidence
 
+- [Watch the demo on YouTube](https://www.youtube.com/watch?v=H7ilUay45hA) · Unlisted · 6 minutes 59 seconds
 - [Verification checklist](docs/verification.md)
-- [Cost estimate and billing screenshot placeholders](docs/costs.md)
 - [Recording guide](docs/demo.md)
-- **Demo video** · _Add the recording link after the demo._
-- **Contributions** · _Add each contributor's name and actual work before submission._
+
+### Billing evidence
+
+Google Cloud Billing reported **TRY 0.06 gross usage**, **TRY 0.06 savings**, and **TRY 0.00 net** for 1–12 December 2026. Azure Cost Management showed **no reported costs** for December 2026 when captured. The Azure site uses the **Free** SKU.
+
+| Provider     | Cost and service evidence                                                                                     | Budget and credits                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Azure        | [Cost analysis](docs/evidence/azure-cost.png) · [Static Web Apps Free SKU](docs/evidence/azure-free-tier.png) | [USD 5 monthly budget](docs/evidence/azure-budget.png)                                                                                                        |
+| Google Cloud | [Billing overview](docs/evidence/gcp-cost.png)                                                                | [TRY 260 monthly budget](docs/evidence/gcp-budget.png) · [TRY 4,054.24 in available promotional credits, approximately USD 80](docs/evidence/gcp-credits.png) |
+
+See the [cost breakdown](docs/costs.md) for reporting scope and monthly estimates.
+
+### Contributions
+
+**Efkan Ertaş** is the sole student contributor and project owner. Efkan prepared the cloud accounts, approved provisioning, manually tested the live gallery, recorded the demo, and supplied the billing evidence. OpenAI Codex assisted with application code, Terraform, CI/CD, testing, troubleshooting, and documentation.
+
+## Limitations
 
 The gallery lists the latest 100 photos per account. Photos expire after 45 days, and Firestore TTL and GCS lifecycle cleanup run asynchronously. Images must be still JPEG, PNG, or WebP files up to 5 MiB and 16 megapixels, with neither side longer than 6,000 pixels. For HMAC rotation, pause uploads, let pending events drain, add a secret version operationally, and redeploy both runtimes with `GALLERY_HMAC_VERSION` set to the new numeric version. Keep the previous version until both deployments and event processing are confirmed.
 
 ## Cleanup after evidence collection
 
-Wait until the owner confirms the recording and evidence are complete. Disable production deploys before teardown. Check the project, subscription, and remote state prefix before each destroy plan.
+Obtain the owner's explicit approval before teardown. Once approved, disable production deploys and check the project, subscription, and remote state prefix before each destroy plan.
 
 1. With owner permissions, plan destruction of `google-app` using its current Terraform `release` output as a variable JSON file. Review and apply the plan to remove Cloud Run, the function, and Eventarc. Review and destroy the `azure` site. Retain access identities and state until these steps finish.
 2. Export any application data needed for evidence. After verifying the exact GCS paths, empty only the `-originals`, `-thumbnails`, and `-sources` gallery buckets. Terraform refuses to destroy these buckets while they contain objects. Check for function build buckets created by Google and remove them only after verifying that they belong to this function.

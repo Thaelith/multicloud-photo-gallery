@@ -18,4 +18,6 @@ Verified on 11 December 2026, Türkiye time. GitHub Actions passed 14 tests, for
 
 The live browser upload used a synthetic 900 × 600 PNG titled **Cloud gallery verification**. The sample was left in the owner's gallery for the demo. The signed-out page also fit a 390 px viewport without horizontal scrolling, and the Microsoft sign-in button fit within the screen.
 
+On 12 December 2026, a fresh Chrome session repeated the production upload. The browser sent `upload_photo` with `image_format=png` to `G-F260TQ3DXG` and Google Analytics returned HTTP 204. The property's Realtime report showed one active user and one upload event. The owner also reported a successful manual test for the completed recording. [Submission evidence](../README.md#submission-evidence)
+
 The first deployment hit Eventarc service-agent propagation and Cloud Build's managed source bucket access. The production workflow retries the documented first-use Eventarc condition, and Terraform limits the build identity's managed source access to the gallery function's staging prefix.
